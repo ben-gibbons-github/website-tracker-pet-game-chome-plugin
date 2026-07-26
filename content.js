@@ -1398,11 +1398,13 @@
     });
 
     Object.assign(body.style, {
-      display: "block"
+      display: "block",
+      paddingBottom: "30px"
     });
 
     Object.assign(tabs.style, {
       display: "flex",
+      flexWrap: "wrap",
       gap: "6px",
       marginTop: "8px"
     });
