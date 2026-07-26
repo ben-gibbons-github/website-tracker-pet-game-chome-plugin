@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Read Depth Tracker</title>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0ea5e9;
+      --accent-strong: #0284c7;
+      --danger: #ef4444;
+      --border: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      width: 340px;
+      min-height: 420px;
+      padding: 14px;
+      font-family: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top left, #e0f2fe 0%, var(--bg) 45%);
+      color: var(--text);
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    .title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .domain {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .status {
+      margin-top: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      text-align: center;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .summary {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .metric-value {
+      margin-top: 4px;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .calendar-wrap {
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fbfdff;
+      padding: 10px;
+    }
+
+    .calendar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .calendar-title {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .calendar-legend {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .weekday-row,
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .weekday {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    .day-cell {
+      min-height: 50px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .day-cell.outside {
+      opacity: 0.4;
+      background: #f8fafc;
+    }
+
+    .day-cell.today {
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px rgba(14, 165, 233, 0.2);
+    }
+
+    .day-number {
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .day-points {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-strong);
+    }
+
+    .day-points.empty {
+      color: #94a3b8;
+      font-weight: 600;
+    }
+
+    button {
+      margin-top: 12px;
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      background: var(--accent);
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.08s ease;
+    }
+
+    button:hover {
+      background: var(--accent-strong);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button.danger {
+      background: var(--danger);
+    }
+
+    button.danger:hover {
+      background: #dc2626;
+    }
+
+    button:disabled {
+      background: #94a3b8;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <h1 class="title">Read Depth Tracker</h1>
+    <div id="domainLabel" class="domain">Loading...</div>
+    <div id="statusText" class="status">Loading...</div>
+    <div class="summary">
+      <div class="metric">
+        <div class="metric-label">Today</div>
+        <div id="todayPoints" class="metric-value">0 pts</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">This Page</div>
+        <div id="pageProgress" class="metric-value">0%</div>
+      </div>
+    </div>
+    <div class="calendar-wrap">
+      <div class="calendar-header">
+        <div id="calendarTitle" class="calendar-title">This Month</div>
+        <div class="calendar-legend">10 pts per completed page</div>
+      </div>
+      <div class="weekday-row">
+        <div class="weekday">Sun</div>
+        <div class="weekday">Mon</div>
+        <div class="weekday">Tue</div>
+        <div class="weekday">Wed</div>
+        <div class="weekday">Thu</div>
+        <div class="weekday">Fri</div>
+        <div class="weekday">Sat</div>
+      </div>
+      <div id="calendarGrid" class="calendar-grid"></div>
+    </div>
+    <button id="toggleButton" type="button">Loading...</button>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

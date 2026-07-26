@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Read Depth Tracker",
+  "version": "1.0.0",
+  "description": "Track per-page reading depth only on domains you enable.",
+  "permissions": ["storage", "activeTab"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Read Depth Tracker"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["pet-game.js", "domain-explorer.js", "calendar-view.js", "notes-view.js", "page-animations-view.js", "battle-store.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
